@@ -4,7 +4,7 @@
   "version": "0.9.1",
   "identifier": "kr.rhwp.studio.desktop",
   "build": {
-    "frontendDist": "../rhwp-studio/dist"
+    "frontendDist": "rhwp/rhwp-studio/dist"
   },
   "app": {
     "windows": [],

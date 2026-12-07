@@ -1,0 +1,5 @@
+[submodule "rhwp"]
+	path = rhwp
+	url = https://github.com/lmg6983-dotcom/rhwp.git
+	branch = desktop-app
+	shallow = true
