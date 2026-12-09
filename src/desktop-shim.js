@@ -94,16 +94,32 @@
   if (document.head) watchTitle();
   else document.addEventListener('DOMContentLoaded', watchTitle, { once: true });
 
-  window.__rhwpDesktopClose = function () {
+  // 저장 확인 대화상자가 떠 있는 동안 X 를 또 눌러도 대화상자를 겹쳐 띄우지 않는다.
+  let closing = false;
+
+  window.__rhwpDesktopClose = async function () {
     // 페이지가 닫기 요청을 받았음을 알린다. 응답이 없으면(스크립트 멈춤) Rust 가
     // 두 번째 닫기 요청에서 창을 강제로 닫는다.
     invoke('close_ack').catch(() => {});
-    const probe = new Event('beforeunload', { cancelable: true });
-    window.dispatchEvent(probe);
-    if (probe.defaultPrevented
-        && !window.confirm('저장하지 않은 변경 사항이 있습니다. 저장하지 않고 닫을까요?')) {
-      return;
+    if (closing) return;
+    closing = true;
+    try {
+      // studio 의 저장 확인(저장 / 저장 안 함 / 취소). '저장'은 저장이 끝나야 true 다.
+      if (typeof window.__rhwpConfirmClose === 'function') {
+        if (!(await window.__rhwpConfirmClose())) return;
+      } else {
+        const probe = new Event('beforeunload', { cancelable: true });
+        window.dispatchEvent(probe);
+        if (probe.defaultPrevented
+            && !window.confirm('저장하지 않은 변경 사항이 있습니다. 저장하지 않고 닫을까요?')) {
+          return;
+        }
+      }
+      invoke('confirm_close');
+    } catch (error) {
+      console.error('[rhwp-desktop] close', error);
+    } finally {
+      closing = false;
     }
-    invoke('confirm_close');
   };
 })();
