@@ -5,7 +5,7 @@
 
 [package]
 name = "rhwp-studio-desktop"
-version = "0.9.1"
+version = "0.9.2"
 edition = "2021"
 description = "rhwp-studio HWP/HWPX 편집기 데스크톱 앱"
 license = "MIT"

@@ -2853,8 +2853,9 @@ impl DocumentCore {
     pub fn create_blank_document_native(&mut self) -> Result<String, HwpError> {
         const BLANK_TEMPLATE: &[u8] = include_bytes!("../../../saved/blank2010.hwp");
 
-        let document = crate::parser::parse_hwp(BLANK_TEMPLATE)
+        let mut document = crate::parser::parse_hwp(BLANK_TEMPLATE)
             .map_err(|e| HwpError::InvalidFile(e.to_string()))?;
+        use_default_blank_font(&mut document);
 
         let composed = document
             .sections
@@ -5224,5 +5225,37 @@ mod set_document_tests {
             after_swap, expected,
             "set_document 뒤 문단 높이가 이전 문서의 측정값({long_height})을 재사용했다"
         );
+    }
+}
+
+/// rhwp-desktop: 새 문서의 기본 글꼴. 빈 문서 템플릿의 함초롬 글꼴을 이것으로 바꾼다.
+const BLANK_DOCUMENT_FONT: &str = "맑은 고딕";
+
+/// 빈 문서 템플릿의 글꼴 선언(함초롬바탕·함초롬돋움)을 [`BLANK_DOCUMENT_FONT`] 로 바꾼다.
+/// 원본 레코드 바이트를 버려서 저장할 때 바뀐 이름으로 다시 쓰게 한다.
+fn use_default_blank_font(document: &mut crate::model::document::Document) {
+    let mut changed = false;
+    for lang in document.doc_info.font_faces.iter_mut() {
+        for font in lang.iter_mut() {
+            if font.name.starts_with("함초롬") {
+                *font = crate::model::style::Font {
+                    raw_data: None,
+                    name: BLANK_DOCUMENT_FONT.to_string(),
+                    alt_type: 1,
+                    is_embedded: false,
+                    bin_item_id_ref: String::new(),
+                    resolved_bin_data_id: None,
+                    alt_name: None,
+                    type_info: None,
+                    default_name: None,
+                    subst_font: None,
+                    native_program: None,
+                };
+                changed = true;
+            }
+        }
+    }
+    if changed {
+        document.doc_info.raw_stream_dirty = true;
     }
 }
