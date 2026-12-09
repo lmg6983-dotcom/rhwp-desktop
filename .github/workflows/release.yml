@@ -31,13 +31,35 @@ jobs:
           Push-Location rhwp; rustup target add wasm32-unknown-unknown; Pop-Location
           rustup target add wasm32-unknown-unknown
 
+      # rhwp 소스가 그대로면 지난 빌드의 WASM 을 그대로 쓴다(rhwp 본체 컴파일만 20분 안팎).
+      - name: WASM 캐시
+        id: wasm-cache
+        uses: actions/cache@v4
+        with:
+          path: rhwp/pkg
+          key: wasm-${{ runner.os }}-${{ hashFiles('rhwp/Cargo.toml', 'rhwp/Cargo.lock', 'rhwp/build.rs', 'rhwp/rust-toolchain.toml', 'rhwp/src/**', 'rhwp/crates/**', 'rhwp/vendor/**', 'rhwp/assets/**', 'rhwp/data/**', 'rhwp/saved/**', 'rhwp/ttfs/**', 'rhwp/mydocs/**', 'rhwp/packaging/**') }}
+
+      # Rust 의존성 컴파일 결과(데스크톱 셸, 그리고 WASM 을 다시 만들 때의 rhwp 의존성).
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            . -> target
+            rhwp -> target
+          cache-workspace-crates: false
+
+      # 미리 빌드된 wasm-pack 을 받는다(소스 컴파일은 2분 넘게 걸린다).
       - name: wasm-pack
-        shell: pwsh
-        run: cargo install wasm-pack --version 0.15.0 --locked
+        if: steps.wasm-cache.outputs.cache-hit != 'true'
+        uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-pack@0.15.0
 
       - name: 빌드
         shell: pwsh
-        run: ./build.ps1
+        env:
+          SKIP_WASM: ${{ steps.wasm-cache.outputs.cache-hit }}
+        run: |
+          if ($env:SKIP_WASM -eq 'true') { ./build.ps1 -SkipWasm } else { ./build.ps1 }
 
       - name: 릴리스에 첨부
         shell: pwsh
