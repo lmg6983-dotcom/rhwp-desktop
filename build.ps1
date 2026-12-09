@@ -1,4 +1,4 @@
-# rhwp-desktop 전체 빌드: rhwp(서브모듈) WASM -> rhwp-studio -> Tauri 설치 파일(NSIS).
+# rhwp-desktop 전체 빌드: rhwp(이 저장소에 포함된 소스) WASM -> rhwp-studio -> Tauri 설치 파일(NSIS).
 # 필요: Git, Rust(rustup), wasm-pack 0.15, Node.js, Visual Studio C++ Build Tools.
 #   powershell -ExecutionPolicy Bypass -File build.ps1 [-SkipWasm]
 param([switch]$SkipWasm)
@@ -14,10 +14,6 @@ function Invoke-Step($what, [scriptblock]$block) {
 
 Push-Location $root
 try {
-  if (-not (Test-Path (Join-Path $rhwp 'Cargo.toml'))) {
-    Invoke-Step 'rhwp 서브모듈 받기' { git submodule update --init --depth 1 rhwp }
-  }
-
   Push-Location $rhwp
   try {
     if (-not $SkipWasm) {
